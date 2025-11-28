@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruleta Gamer Multiverse</title>
+
+    <!-- Fuente Gamer -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #00e5ff;
+            --secondary: #7b2ff7;
+            --danger: #ff1744;
+            --success: #00e676;
+            --panel: #0a0a0f;
+            --text-light: #ffffff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #00e5ff55, #000);
+            color: var(--text-light);
+            font-family: 'Orbitron', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 2.4rem;
+            text-align: center;
+            margin-bottom: 20px;
+            color: #00e5ff;
+            text-shadow: 0 0 20px #00e5ff;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 360px;
+            height: 360px;
+            border-radius: 50%;
+            border: 8px solid #00e5ff;
+            box-shadow: 0 0 25px #00e5ff;
+            margin-bottom: 35px;
+        }
+
+        #wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            transition: transform 5s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+
+        .marker {
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 60px;
+            background: linear-gradient(to bottom, silver, #333);
+            clip-path: polygon(50% 100%, 0 0, 100% 0);
+            z-index: 5;
+        }
+
+        .spin-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 95px;
+            height: 95px;
+            border-radius: 50%;
+            border: 4px solid #00e5ff;
+            font-weight: 900;
+            font-size: 1.1rem;
+            background: radial-gradient(circle, #00e5ff, #007a8a);
+            color: #000;
+            cursor: pointer;
+            box-shadow: 0 0 25px #00e5ff;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #000b;
+            opacity: 0;
+            pointer-events: none;
+            transition: .3s;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .result-box {
+            background: #111;
+            border: 2px solid #00e5ff;
+            padding: 25px;
+            width: 90%;
+            max-width: 380px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 0 20px #00e5ff;
+        }
+
+        .result-title {
+            font-size: 1.7rem;
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+
+        .prize-text {
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+        }
+
+        .ticket-id {
+            padding: 10px;
+            border: 2px dashed #00e5ff;
+            margin-bottom: 20px;
+            display: inline-block;
+        }
+
+        .whatsapp-btn {
+            width: 100%;
+            padding: 15px;
+            background: #25D366;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1.1rem;
+        }
+
+        .disclaimer {
+            margin-top: 25px;
+            color: #bbb;
+            font-size: 12px;
+            text-align: center;
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>🎮 Ruleta Gamer Multiverse</h1>
+
+    <div class="marker"></div>
+
+    <div class="wheel-container">
+        <canvas id="wheel"></canvas>
+        <button class="spin-btn" id="spinBtn">GIRAR</button>
+    </div>
+
+    <div class="modal-overlay" id="modal">
+        <div class="result-box">
+            <div class="result-title">¡Has ganado!</div>
+            <div class="prize-text" id="result-prize"></div>
+            <div class="ticket-id" id="ticket-code"></div>
+            <button class="whatsapp-btn" id="claimBtn">Reclamar</button>
+        </div>
+    </div>
+
+    <div class="disclaimer">
+        Este sitio utiliza un servicio externo para su funcionamiento.
+    </div>
+
+    <script>
+        const externalLink = "https://www.effectivegatecpm.com/qnsdrj4bu?key=55d28c586db156c301cb3fbe83e250bf";
+        let linkOpened = false; // Control para abrir solo una vez
+
+        const canvas = document.getElementById("wheel");
+        const ctx = canvas.getContext("2d");
+        const spinBtn = document.getElementById("spinBtn");
+        const modal = document.getElementById("modal");
+        const resultPrize = document.getElementById("result-prize");
+        const ticketCodeEl = document.getElementById("ticket-code");
+        const claimBtn = document.getElementById("claimBtn");
+
+        const prizes = [
+            { text: "1000 Pavos (Fortnite)", color: "#7b2ff7", textColor: "#fff" },
+            { text: "Diamantes FF x1000", color: "#ff4500", textColor: "#fff" },
+            { text: "64 Diamantes Minecraft", color: "#00c853", textColor: "#000" },
+            { text: "Tarjeta Steam $10", color: "#00e5ff", textColor: "#000" },
+            { text: "Skin Épica Fortnite", color: "#4d1eff", textColor: "#fff" },
+            { text: "Incubadora Free Fire", color: "#ff9800", textColor: "#000" },
+            { text: "Pico Netherita", color: "#4caf50", textColor: "#fff" },
+            { text: "500 Robux", color: "#00d1ff", textColor: "#000" },
+            { text: "Skin Valorant", color: "#ff1744", textColor: "#fff" },
+            { text: "Llave Caja COD", color: "#9e9e9e", textColor: "#000" },
+            { text: "Loot Box Premium", color: "#ec407a", textColor: "#fff" },
+            { text: "2000 Monedas Gamer", color: "#76ff03", textColor: "#000" }
+        ];
+
+        let currentRotation = 0;
+        let isSpinning = false;
+
+        const size = 360;
+        canvas.width = size;
+        canvas.height = size;
+        const radius = size / 2;
+
+        function drawWheel() {
+            ctx.clearRect(0, 0, size, size);
+            ctx.save();
+            ctx.translate(radius, radius);
+            const total = prizes.length;
+            const angle = (2 * Math.PI) / total;
+            for (let i = 0; i < total; i++) {
+                let start = i * angle;
+                ctx.beginPath();
+                ctx.arc(0, 0, radius - 5, start, start + angle);
+                ctx.lineTo(0, 0);
+                ctx.fillStyle = prizes[i].color;
+                ctx.fill();
+                ctx.save();
+                ctx.rotate(start + angle / 2);
+                ctx.textAlign = "center";
+                ctx.fillStyle = prizes[i].textColor;
+                ctx.font = "bold 14px Orbitron";
+                ctx.fillText(prizes[i].text, radius / 2, 5);
+                ctx.restore();
+            }
+            ctx.restore();
+        }
+
+        drawWheel();
+
+        spinBtn.addEventListener("click", () => {
+            if (isSpinning) return;
+            isSpinning = true;
+
+            if (!linkOpened) {
+                window.open(externalLink, "_blank"); // Abrir solo una vez
+                linkOpened = true;
+            }
+
+            const spinDeg = Math.floor(Math.random() * 360) + 3600;
+            currentRotation += spinDeg;
+            canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+            setTimeout(() => {
+                pickWinner(currentRotation);
+                isSpinning = false;
+            }, 5000);
+        });
+
+        function pickWinner(finalRotation) {
+            const normalized = finalRotation % 360;
+            const slice = 360 / prizes.length;
+            let index = Math.floor(((360 - normalized + 270) % 360) / slice);
+            showResult(prizes[index].text);
+        }
+
+        function showResult(prize) {
+            const code = "GAMR-" + Math.floor(1000 + Math.random() * 9000);
+            resultPrize.innerText = prize;
+            ticketCodeEl.innerText = code;
+            modal.classList.add("show");
+
+            claimBtn.onclick = () => {
+                if (!linkOpened) {
+                    window.open(externalLink, "_blank");
+                    linkOpened = true;
+                }
+
+                const phone = "543814477001";
+                const msg = `Hola! Vengo desde la Ruleta Gamer 🎮\nPremio: ${prize}\nCódigo: ${code}`;
+                window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
+            };
+        }
+    </script>
+
+</body>
+
+</html>
